@@ -31,6 +31,7 @@ There are no tests for JACK, which are mostly meets with our goals, I see so far
 Some success can be obtained using softmodems, if we encode timestamp to data flow:
 * Various ham radio, amateur packet radio, SDR modems;
 * DJ index vinyl cut modem, when timestamp is _only_ encoded data.
+
 They are packetized, not continuous, and can't be easily reworked to such mode. Using 56k softmodem, used for PSTNs recently, would be better, as it allows for continuous mode; but no such code published, and can't be easily created.
 
 Which is worse, these modems are of very low data transmission rate: example is timecoded vinyl track, with one timestamp per ~1.5 s, which makes some transmission errors leave unattended.
