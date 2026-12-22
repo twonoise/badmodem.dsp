@@ -1,4 +1,5 @@
 // 2ch:   faust2lv2 -double badmodem.dsp  &&  sed -i -e 's/out2/thru0/g' -e 's/out3/err0/g' -e 's/out4/thru1/g' -e 's/out5/err1/g' -e '/lv2:name "Baud Div"/a\\tlv2:portProperty lv2:integer ;' -e '/lv2:name "Pattern"/a\\tlv2:portProperty lv2:integer ;' badmodem.lv2/badmodem.ttl  &&  cp -R badmodem.lv2/ /usr/local/lib/lv2/
+
 // 4ch:   faust2lv2 -double badmodem.dsp  &&  sed -i -e 's/out4/thru0/g' -e 's/out5/err0/g' -e 's/out6/thru1/g' -e 's/out7/err1/g' -e 's/out8/thru2/g' -e 's/out9/err2/g' -e 's/out10/thru3/g' -e 's/out11/err3/g' -e '/lv2:name "Baud Div"/a\\tlv2:portProperty lv2:integer ;' -e '/lv2:name "Pattern"/a\\tlv2:portProperty lv2:integer ;' badmodem.lv2/badmodem.ttl  &&  cp -R badmodem.lv2/ /usr/local/lib/lv2/
 
 channels = 4;  /* 1...8 */
@@ -45,12 +46,7 @@ nlfbsr(n) = 1 : xor ~ (z(n - 2) : xor ~ (z(1) : xor ~ z(2)));
 /* Toggle flipflop for diff BPSK (DPSK?) modulator: Phase inverted on '1', stays same at '0' */
 tff = != ~ z(1);
 
-pNum = hslider("[02] [style:menu{'PRBS'       :0,
-                                 '01010101'   :1,
-                                 '00110011'   :2,
-                                 '10000000'   :3,
-                                 'PRBS plain' :4,
-                                 'Triangle'   :5}] Pattern", 0, 0, 5, 1) : sop_align;
+pNum = hslider("[02] [style:menu{'PRBS':0;'01010101':1;'00110011':2;'10000000':3;'PRBS plain':4;'Triangle':5}] Pattern", 0, 0, 5, 1) : sop_align;
 
 tx_err = button("[04] Push Err") : sop_align <: _, @(d) : xor;
 
@@ -74,22 +70,21 @@ tx(ch) = os.oscsin(ma.SR / 4) <: _, * (-1.0) : select2(tx_data(ch)),
 
 /* III. Receiver section */
 
-vu_meter(x) = attach(x, abs(x) : max ~ -(0.5/ma.SR) : hbargraph("[05] RX Level [unit:V]", 0, 1));
+vu_meter(x) = attach(x, abs(x) : max ~ -(0.5/ma.SR) : vbargraph("[05] RX Level [unit:V]", 0, 1));
 
 /* Clock recovery with pulse output, centered at middle of symbol.
  * All receiver "digital" logic will be run at this clock. */
 demod(in) = p, kick_flywheel, clock, data /* test points */ , clock, data
 with {
   p = in : ma.zc | xor(1', 1'');                /* 1 sample width pulse, w/ startup */
-  win = int(d / 32);                            /* Extra window for low bit rates */
+  win = int(d / 32);                            /* Extra window for low bit rates   */
   kick_flywheel = xor(1) : ba.sweep(d) <: >= (d - win), <= (win) : |;
-  clock = p @ (d / 2) <: _, kick_flywheel : |   /* 1 or 2+ samples width pulse */
-        <: (_ == 1) & (_' == 0);
-  /* Recovered phase (vs. local pure tone). Each phase change is one sample clock skew of ADC vs. DAC. This value is display/debug only */
+  clock = p @ (d / 2) <: _, kick_flywheel : |   /* 1 or 2+ samples width pulse      */
+        <: (_ == 1) & (_' == 0);                /* 1 sample width pulse             */
+  /* Recovered phase (vs. local pure tone). Each phase change is one sample clock skew of ADC vs. DAC. This value is display only */
   phase = ba.latch(clock),
-          (phase_ramp : ba.latch(clock) : hbargraph("[07] Phase", 0, 1 << dMax)) : attach;
-  /* Actually, it's  in > (0.0) : ba.latch(clock) */
-  data = in > (0.0) : phase;
+          (phase_ramp : ba.latch(clock) : vbargraph("[07] [style:numerical] Phase", 0, 1 << dMax)) : attach;
+  data = in > (0.0) : phase;        /* Actually, it's  in > (0.0) : ba.latch(clock) */
 };
 
 /* Unlike of transmitter, here we operate with recovered clock. Special gated delay, or in fact just a D triggers chain in terms of HDL, need here. */
@@ -110,7 +105,7 @@ clear = button("[08] Clear");
 err_cnt(n, pulse, in) = in : xor(1) : & (pulse) <:
   _, (ba.on_and_off(_, clear) /*: hbargraph("[09] [style:led] ERROR", 0, 1)*/) : attach <:
   /* Our feed-forward descrambler multiplies single bit errors. We'll divide it for eyecandy result; of course, it differs from ITU measurement methods actually used for PDH links. */
-  _, (pulse_countup_clr(_, clear) / eDiv(n) : int : hbargraph("[10] [style:numerical] ERRORS", -1, 999999)) : attach;
+  _, (pulse_countup_clr(_, clear) / eDiv(n) : int : vbargraph("[10] [style:numerical] ERRORS", -1, 999999)) : attach;
 
 
 /* I/O and interconnections section */
@@ -135,7 +130,7 @@ process = hgroup("Bad Modem",
                                     x,  /* Flywheel pulses                          */
                                     x,  /* Recovered clock pulses                   */
                                     x,  /* Received data                            */
-    (lffsr(prbs_len(i)) <: (!, x),  /* Descrambled data                         */
-    (err_cnt(prbs_len(i))    : _   /* Pulse error output for oscope / recorder */
+    (lffsr(prbs_len(i)) <:      (!, x), /* Descrambled data                         */
+    (err_cnt(prbs_len(i))         : _   /* Pulse error output for oscope / recorder */
   ))))))
 );
