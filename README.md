@@ -44,7 +44,7 @@ Which is even worse, is all these modems, as well as, just any _modem_ by its de
 *  ISI prevention, like multiple carriers;
 *  and many others,
   
-which is _diamertally opposite_ to what we need. We need to reveal transmission errors, rather than hide or correct it. So we need some form of _bad modem_ (but not worst one, I hope), which also should transmit and receive with fastest possible speed, _yet_ lowest possible spectral efficiency/dencity, to reveal shortest pieces of data loss.
+which is _diamertally opposite_ to what we need. We need to reveal transmission errors, rather than hide or correct it. So we need some form of **bad modem** (but not worst one, I hope), which also should transmit and receive with fastest possible speed, _yet_ lowest possible spectral efficiency/dencity, to reveal shortest pieces of data loss.
 
 Possible methods
 ================
@@ -94,7 +94,7 @@ Key result here is you will see clock incoherence and thus have a bit deeper und
 
 Bugs
 ====
-Each time `Baud Divider` changed, it's need to re-power the plugin. This is due to `~` (feedback) operator of **Faust** contains one sample memory (think about D flipflop), which a) clocked with samplerate clock, and this can not be changed/disabled, and b) have no `Clear` input. As inside of our NLFSR loop, once started, there is no way to set it to zero state, include with some input sequence, so clear it to initial state is not possible with methods other than re-enable the plugin. Possible similar: [^2]. <br>
+Each time `Baud Divider` changed, it's need to re-power the plugin (note on-off buttons at title picture). This is due to `~` (feedback) operator of **Faust** contains one sample memory (think about D flipflop), which a) clocked with samplerate clock, and this can not be changed/disabled, and b) have no `Clear` input. As inside of our NLFSR loop, once started, there is no way to set it to zero state, include with some input sequence, so clear it to initial state is not possible with methods other than re-enable the plugin. Possible similar: [^2]. <br>
 Note that receiver FSR does not contain feedbacks, so user clock and clear is allowed for it.
 
 TODO
