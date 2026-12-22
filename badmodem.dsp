@@ -80,7 +80,7 @@ vu_meter(x) = attach(x, abs(x) : max ~ -(0.5/ma.SR) : hbargraph("[05] RX Level [
  * All receiver "digital" logic will be run at this clock. */
 demod(in) = p, kick_flywheel, clock, data /* test points */ , clock, data
 with {
-  p = in : ma.zc;                               /* 1 sample width pulse */
+  p = in : ma.zc | xor(1', 1'');                /* 1 sample width pulse, w/ startup */
   win = int(d / 32);                            /* Extra window for low bit rates */
   kick_flywheel = xor(1) : ba.sweep(d) <: >= (d - win), <= (win) : |;
   clock = p @ (d / 2) <: _, kick_flywheel : |;  /* 1 or 2+ samples width pulse */
@@ -98,13 +98,14 @@ Z(pulse, n) = seq(i, n, ba.latch(pulse) : mem);
  * For our special encoder, way too large and unpredictable delays are required. */
 k0(n) = ba.pick((0, 0, 0, 0, 1, 1, 6,  8, 11,  8, 13,  1, 27, 33, 116), n);
 k1(n) = ba.pick((0, 0, 0, 0, 3, 5, 3, 15,  8, 11, 47, 52, 37, 97,  77), n);
-lffsr(n, pulse, in) = in : Z(pulse, 1) <: _, (Z(pulse, k0(n)) <: _, Z(pulse, k1(n)) : xor) : xor;
+lffsr(n, pulse, in) = pulse, /* Just thru out */
+                      (in : Z(pulse, 1) <: _, (Z(pulse, k0(n)) <: _, Z(pulse, k1(n)) : xor) : xor);
 
 pulse_countup_clr(trig, clr) = + (trig > trig') ~ _ * (clr xor (1));
 
 clear = button("[08] Clear");
 /* Non '1' received bits are errors. */
-error_counter = xor(1) <:
+error_counter(pulse, in) = in : xor(1) : & (pulse) <:
   _, (ba.on_and_off(_, clear) /*: hbargraph("[09] [style:led] ERROR", 0, 1)*/) : attach <:
   /* Our feed-forward descrambler multiplies single bit errors by three, as it two XORs, same as 3-input XOR. We'll divide errors q'ty by that value for eyecandy result; of course, it differs from ITU measurement methods actually used for PDH links. */
   _, (pulse_countup_clr(_, clear) / 3 : int : hbargraph("[10] [style:numerical] ERRORS", 0, 999999)) : attach;
@@ -124,15 +125,15 @@ process = hgroup("Bad Modem",
 
   /* Receiver: independent, different PRBS channels */
 
-  par(i, channels,                    /*   Some test points:                      */
-    _ : vu_meter               <: _,  /* Input copy, or Thru out                  */
-    (_ <: _ * @(d) : * (-1.0)  <: x,  /* Delayed by T and multiplied with itself  */
-    (fi.lowpass(7, ma.SR / d)  <: x,  /* Filtered                                 */
-    (demod                      : x,  /* Zero cross pulses                        */
-                                  x,  /* Flywheel pulses                          */
-                                  x,  /* Recovered clock pulses                   */
-                                  x,  /* Received data                            */
-    (lffsr(i % 4 + prbs_len)   <: x,  /* Descrambled data                         */
-    (error_counter              : _   /* Pulse error output for oscope / recorder */
+  par(i, channels,                      /*   Some test points:                      */
+    _ : vu_meter                 <: _,  /* Input copy, or Thru out                  */
+    (_ <: _ * @(d) : * (-1.0)    <: x,  /* Delayed by T and multiplied with itself  */
+    (fi.lowpass(7, ma.SR / d)    <: x,  /* Filtered                                 */
+    (demod                        : x,  /* Zero cross pulses                        */
+                                    x,  /* Flywheel pulses                          */
+                                    x,  /* Recovered clock pulses                   */
+                                    x,  /* Received data                            */
+    (lffsr(i % 4 + prbs_len) <: (!, x),  /* Descrambled data                         */
+    (error_counter                : _   /* Pulse error output for oscope / recorder */
   ))))))
 );
