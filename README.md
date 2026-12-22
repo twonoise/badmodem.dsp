@@ -94,7 +94,8 @@ Key result here is you will see clock incoherence and thus have a bit deeper und
 
 Bugs
 ====
-Each time `Baud Divider` changed, it's need to re-power the plugin. This is due to `~` (feedback) operator of **Faust** contains one sample memory (think about D flipflop), which a) clocked with samplerate clock, and this can not be changed/disabled, and b) have no `Clear` input. As inside of our NLFSR loop, once started, there is no way to set it to zero state, include with some input sequence, so clear it to initial state is not possible with methods other than re-enable the plugin. Note that receiver FSR does not contain feedbacks, so user clock and clear is allowed for it.
+Each time `Baud Divider` changed, it's need to re-power the plugin. This is due to `~` (feedback) operator of **Faust** contains one sample memory (think about D flipflop), which a) clocked with samplerate clock, and this can not be changed/disabled, and b) have no `Clear` input. As inside of our NLFSR loop, once started, there is no way to set it to zero state, include with some input sequence, so clear it to initial state is not possible with methods other than re-enable the plugin. Possible similar: [^2]. <br>
+Note that receiver FSR does not contain feedbacks, so user clock and clear is allowed for it.
 
 TODO
 ====
@@ -179,3 +180,4 @@ This manual for `BadModem`, together with its inlined pictures, are licensed und
 `BadModem` is MIT license.
 
 [^1]: [#1116](https://github.com/grame-cncm/faust/discussions/1116)
+[^2]: [#1445](https://github.com/grame-cncm/faust/issues/1445)
