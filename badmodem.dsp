@@ -65,7 +65,7 @@ tx(ch) = os.oscsin(ma.SR / 4) <: _, * (-1.0) : select2(tx_data(ch)),
          prbs(ch),
          triangle(d * 16) * ((ch % 2) * 2 - 1)
            : select3(max(pNum - 3, 0))
-           * hslider ("[03][style:knob] TX Level [unit:%]", 20, 10, 100, 1) / 100.0;
+           * hslider ("[03] [style:knob] TX Level [unit:%]", 20, 10, 100, 1) / 100.0;
 
 
 /* III. Receiver section */
@@ -92,20 +92,19 @@ Z(pulse, n) = seq(i, n, ba.latch(pulse) : mem);
 
 /* Decoder, aka descrambler, uses linear structure and feed forward.
  * For our special encoder, way too large and unpredictable delays are required. */
-k0(n) = ba.pick((0, 0, 0, 0, 1, 1, 6,  8, 11,  8, 13,  1, 27, 33, 116), n);
-k1(n) = ba.pick((0, 0, 0, 0, 3, 5, 3, 15,  8, 11, 47, 52, 37, 97,  77), n);
+k0(n) = ba.pick((0, 0, 0, 0, 1, 1, 6,  8, 11,  8, 13, 28, 27, 33, 116), n);
+k1(n) = ba.pick((0, 0, 0, 0, 3, 5, 3, 15,  8, 11, 47, 11, 37, 97,  77), n);
 lffsr(n, pulse, in) = pulse, /* Just thru out */
                       (in : Z(pulse, 1) <: _, (Z(pulse, k0(n)) <: _, Z(pulse, k1(n)) : xor) : xor);
 
 pulse_countup_clr(trig, clr) = + (trig > trig') ~ _ * (clr xor (1));
 
-eDiv(n) = ba.pick((-1, -1, -1, -1, -1, -1, -1, 6, 6, 6, 6, 4, 6, 6, 6), n);
 clear = button("[08] Clear");
 /* Non '1' received bits are errors. */
 err_cnt(n, pulse, in) = in : xor(1) : & (pulse) <:
   _, (ba.on_and_off(_, clear) /*: hbargraph("[09] [style:led] ERROR", 0, 1)*/) : attach <:
   /* Our feed-forward descrambler multiplies single bit errors. We'll divide it for eyecandy result; of course, it differs from ITU measurement methods actually used for PDH links. */
-  _, (pulse_countup_clr(_, clear) / eDiv(n) : int : vbargraph("[10] [style:numerical] ERRORS", -1, 999999)) : attach;
+  _, (pulse_countup_clr(_, clear) / 6 : int : vbargraph("[10] [style:numerical] ERRORS", 0, 999999)) : attach;
 
 
 /* I/O and interconnections section */
