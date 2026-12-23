@@ -103,7 +103,7 @@ clear = button("[08] Clear");
 /* Non '1' received bits are errors. */
 err_cnt(n, pulse, in) = in : xor(1) : & (pulse) <:
   _, (ba.on_and_off(_, clear) /*: hbargraph("[09] [style:led] ERROR", 0, 1)*/) : attach <:
-  /* Our feed-forward descrambler multiplies single bit errors. We'll divide it for eyecandy result; of course, it differs from ITU measurement methods actually used for PDH links. */
+  /* Our feed-forward descrambler multiplies single bit errors. We'll divide it back for eyecandy result; of course, it differs from ITU measurement methods actually used for PDH links. */
   _, (pulse_countup_clr(_, clear) / 6 : int : vbargraph("[10] [style:numerical] ERRORS", 0, 999999)) : attach;
 
 
