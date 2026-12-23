@@ -17,7 +17,7 @@ import("stdfaust.lib");
 
 /* RX symbol phase display will be vs. this pure TX clock. */
 phase_ramp = ba.period(d);
-
+AT(n) = @(abs(n % 1024)); /* NOTE For older Faust like 2.79.3; remove and replace AT to @ on latest */
 
 /* II. Transmitter section */
 
@@ -40,7 +40,7 @@ d = (1 << dNum) <: _, (ma.SR / _ : hbargraph("[01] [style:numerical] Baud", 1, 1
  *  parametrized vs. n on range n=3...14;
  *  BUT not work (not reach max length) for n=6: length != 63;
  * Note that 1st XOR is kickstart/inverter only, so omitted with theoretical math */
-z(n) = @ (n * d - 1);
+z(n) = AT (n * d - 1);
 nlfbsr(n) = 1 : xor ~ (z(n - 2) : xor ~ (z(1) : xor ~ z(2)));
 
 /* Toggle flipflop for diff BPSK (DPSK?) modulator: Phase inverted on '1', stays same at '0' */
@@ -48,7 +48,7 @@ tff = != ~ z(1);
 
 pNum = hslider("[02] [style:menu{'PRBS':0;'01010101':1;'00110011':2;'10000000':3;'PRBS plain':4;'Triangle':5}] Pattern", 0, 0, 5, 1) : sop_align;
 
-tx_err = button("[04] Push Err") : sop_align <: _, @(d) : xor;
+tx_err = button("[04] Push Err") : sop_align <: _, AT(d) : xor;
 
 prbs_len(ch) = 14 - ch % 8;
 prbs(ch) = nlfbsr(prbs_len(ch));
@@ -79,7 +79,7 @@ with {
   p = in : ma.zc | xor(1', 1'');                /* 1 sample width pulse, w/ startup */
   win = int(d / 32);                            /* Extra window for low bit rates   */
   kick_flywheel = xor(1) : ba.sweep(d) <: >= (d - win), <= (win) : |;
-  clock = p @ (d / 2) <: _, kick_flywheel : |   /* 1 or 2+ samples width pulse      */
+  clock = p : AT (d / 2) <: _, kick_flywheel : |   /* 1 or 2+ samples width pulse      */
         <: (_ == 1) & (_' == 0);                /* 1 sample width pulse             */
   /* Recovered phase (vs. local pure tone). Each phase change is one sample clock skew of ADC vs. DAC. This value is display only */
   phase = ba.latch(clock),
@@ -90,10 +90,12 @@ with {
 /* Unlike of transmitter, here we operate with recovered clock. Special gated delay, or in fact just a D triggers chain in terms of HDL, need here. */
 Z(pulse, n) = seq(i, n, ba.latch(pulse) : mem);
 
+pick(l,n) = l : route(outputs(l),1, n+1, 1); /* NOTE For older Faust like 2.79.3; use ba.pick on latest */
+
 /* Decoder, aka descrambler, uses linear structure and feed forward.
  * For our special encoder, way too large and unpredictable delays are required. */
-k0(n) = ba.pick((0, 0, 0, 0, 1, 1, 6,  8, 11,  8, 13, 28, 27, 33, 116), n);
-k1(n) = ba.pick((0, 0, 0, 0, 3, 5, 3, 15,  8, 11, 47, 11, 37, 97,  77), n);
+k0(n) = pick((0, 0, 0, 0, 1, 1, 6,  8, 11,  8, 13, 28, 27, 33, 116), n);
+k1(n) = pick((0, 0, 0, 0, 3, 5, 3, 15,  8, 11, 47, 11, 37, 97,  77), n);
 lffsr(n, pulse, in) = pulse, /* Just thru out */
                       (in : Z(pulse, 1) <: _, (Z(pulse, k0(n)) <: _, Z(pulse, k1(n)) : xor) : xor);
 
@@ -123,7 +125,7 @@ process = hgroup("Bad Modem",
 
   par(i, channels,                      /*   Some test points:                      */
     _ : vu_meter                 <: _,  /* Input copy, or Thru out                  */
-    (_ <: _ * @(d) : * (-1.0)    <: x,  /* Delayed by T and multiplied with itself  */
+    (_ <: _ * AT(d) : * (-1.0)    <: x,  /* Delayed by T and multiplied with itself  */
     (fi.lowpass(7, ma.SR / d)    <: x,  /* Filtered                                 */
     (demod                        : x,  /* Zero cross pulses                        */
                                     x,  /* Flywheel pulses                          */
