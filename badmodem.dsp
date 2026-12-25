@@ -17,7 +17,7 @@ import("stdfaust.lib");
 
 /* RX symbol phase display will be vs. this pure TX clock. */
 phase_ramp = ba.period(d);
-AT(n) = @(abs(n % 1024)); /* NOTE For older Faust like 2.79.3; remove and replace AT to @ on latest */
+AT(n) = @(abs(n % 65536)); /* NOTE For older Faust like 2.79.3; remove and replace AT to @ on latest */
 
 /* II. Transmitter section */
 
